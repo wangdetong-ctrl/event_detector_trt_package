@@ -27,7 +27,7 @@ $HOME/opt/tensorrt/TensorRT-10.15.1.29
 /usr/local/cuda-13.1
 ```
 
-需要`g++`、CMake 3.20+、CUDA Toolkit、TensorRT开发包（include/lib）、Python开发头文件、NumPy、pybind11。
+需要`g++`、CMake 3.20+、CUDA Toolkit、TensorRT开发包（include/lib）、NumPy、pybind11。
 
 ## 3. 编译安装
 
@@ -56,11 +56,8 @@ python examples/smoke_test.py \
 
 通过标准：
 
-- Engine能够成功反序列化；
-- 输入名为`images`，输出名为`output0`（以运行时打印为准）；
+- 输入名为`images`，输出名为`output0`；
 - 输出形状为`(2,300,6)`；
-- 输出为float32且不包含NaN/Inf；
-- profile接受`2x3x384x640`。
 
 ## 5. 性能测试
 
@@ -70,16 +67,8 @@ python examples/benchmark.py \
   --batch 2 --height 384 --width 640 --warmup 50 --iterations 300
 ```
 
-脚本会报告：
+脚本会报告各种耗时
 
-- Python调用墙钟耗时；
-- C++输入缓冲区复制耗时；
-- H2D传输耗时；
-- TensorRT enqueue主机提交耗时；
-- GPU推理耗时；
-- D2H传输耗时；
-- 输出复制耗时；
-- 端到端C++调用总耗时。
 
 ## 6. Python调用
 
@@ -100,15 +89,3 @@ pred = trt.infer_batch_raw(stack_img_np)  # [B,300,6] float32
 print(trt.last_timing)
 ```
 
-## 7. 接入现有检测进程时的原则
-
-1. 只替换`Model_NMS`推理进程中的模型前向调用，不动`Stack_Batch_Img`。
-2. 不再执行`torch.from_numpy(stack_img).to(self.device)`，因为TensorRT C++会自行完成H2D传输。
-3. `pred = trt.infer_batch_raw(stack_img_np)`。
-4. 将输出标记为端到端ONNX格式（当前NMS进程用`is_onnx`选择`_filter_onnx`分支），因为TensorRT Engine保留了原ONNX图内NMS，不能再调用普通`non_max_suppression`。
-5. 后续的结果过滤、摄像头帧对齐、ByteTrack、事件判断、证据保存、Kafka/HTTP均保持原样。
-6. 第一次只在隧道模型路径上验证；如果高速/普通道路摄像头也要切换，必须先为对应`detect_custom_yolov10s_20261104.onnx`生成并验证匹配的TensorRT Engine。
-
-## 8. 重要验证边界
-
-该包针对TensorRT 10.x API编写，使用运行时读取Engine的实际输入/输出类型，因此可兼容FP32或FP16 I/O（内部FP16计算并不等于I/O一定为FP16）。本交付尚未在用户的RTX 3070 Ti目标机上编译；必须完成目标机编译、Engine反序列化、输出对齐和双路视频压力测试后，才能接入生产进程。
