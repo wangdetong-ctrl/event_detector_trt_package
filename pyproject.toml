@@ -1,0 +1,14 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "event-detector-trt"
+version = "0.1.0"
+description = "Native C++ TensorRT inference module for the traffic event detection project"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+
+[tool.scikit-build]
+wheel.packages = ["python/event_detector_trt"]
+cmake.build-type = "Release"
